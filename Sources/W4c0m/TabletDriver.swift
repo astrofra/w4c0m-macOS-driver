@@ -68,12 +68,16 @@ final class TabletDriver {
     private var displayObserver: NSObjectProtocol?
     private var sleepObserver: NSObjectProtocol?
     private var wakeObserver: NSObjectProtocol?
+    private var activationObserver: NSObjectProtocol?
 
     init(display: CGDirectDisplayID? = nil, preserveAspect: Bool = true) {
         selectedDisplay = display
         engine = PointerEngine(mapping: ScreenMapping(bounds: CGDisplayBounds(display ?? CGMainDisplayID()),
                                                        preserveAspect: preserveAspect))
         engine.doubleClickInterval = NSEvent.doubleClickInterval
+        activationObserver = NSWorkspace.shared.notificationCenter.addObserver(
+            forName: NSWorkspace.didActivateApplicationNotification, object: nil, queue: .main
+        ) { [weak self] _ in self?.output.requestProximityAnnouncement() }
         displayObserver = NotificationCenter.default.addObserver(
             forName: NSApplication.didChangeScreenParametersNotification, object: nil, queue: .main
         ) { [weak self] _ in self?.refreshDisplay() }
@@ -93,6 +97,7 @@ final class TabletDriver {
         if let displayObserver { NotificationCenter.default.removeObserver(displayObserver) }
         if let sleepObserver { NSWorkspace.shared.notificationCenter.removeObserver(sleepObserver) }
         if let wakeObserver { NSWorkspace.shared.notificationCenter.removeObserver(wakeObserver) }
+        if let activationObserver { NSWorkspace.shared.notificationCenter.removeObserver(activationObserver) }
     }
 
     func setDisplay(_ id: CGDirectDisplayID?) { selectedDisplay = id; refreshDisplay() }
@@ -146,7 +151,7 @@ final class TabletDriver {
         watchdog = Timer.scheduledTimer(withTimeInterval: 0.5, repeats: true) { [weak self] _ in
             guard let self else { return }
             // The pen streams continuously in range. Release after a stalled USB connection.
-            if ProcessInfo.processInfo.systemUptime - self.lastPacketTime > 2, !self.engine.held.isEmpty {
+            if ProcessInfo.processInfo.systemUptime - self.lastPacketTime > 2, self.output.inProximity {
                 self.releaseButtons()
                 self.updateStatus("Pen data stopped. Buttons released.")
             }
@@ -176,8 +181,7 @@ final class TabletDriver {
 
     func releaseButtons() {
         let actions = engine.releaseAll()
-        if !raw { output.post(actions) }
-        output.resetPosition()
+        if !raw { output.release(actions) }
     }
 
     private func attach(_ device: IOHIDDevice) {
@@ -264,8 +268,7 @@ final class TabletDriver {
         lastPacketTime = ProcessInfo.processInfo.systemUptime
         lastReport = report
         if !raw {
-            output.post(engine.process(report, time: lastPacketTime))
-            if !report.inRange || !report.hasPosition { output.resetPosition() }
+            output.post(engine.process(report, time: lastPacketTime), report: report)
         }
         if penReportCount == 1 { updateStatus(raw ? "Receiving pen data" : "Active") }
     }

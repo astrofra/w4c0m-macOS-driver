@@ -103,7 +103,7 @@ if mode == "gui" {
     }
     CFRunLoopRun()
     timer?.invalidate()
-    log("Stopped: \(driver.packetCount) packets, \(driver.penReportCount) pen reports, \(driver.output.eventsPosted) mouse events posted.")
+    log("Stopped: \(driver.packetCount) packets, \(driver.penReportCount) pen reports, \(driver.output.eventsPosted) pointer events posted.")
     if let failure = driver.failure { fail(failure) }
     if duration != nil && driver.penReportCount == 0 { fail("No pen reports received during this run.") }
 }

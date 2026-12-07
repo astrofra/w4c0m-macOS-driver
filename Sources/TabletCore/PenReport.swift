@@ -19,6 +19,15 @@ public struct PenReport: Equatable {
     public let button2: Bool
     public let eraser: Bool
 
+    public var hasValidPosition: Bool {
+        inRange && hasPosition && x <= Self.maxX && y <= Self.maxY
+    }
+
+    /// Quartz tablet pressure is linear in 0...1. Never paint with stale hover data.
+    public var normalizedPressure: Double {
+        hasValidPosition && tip ? Double(pressure) / Double(Self.maxPressure) : 0
+    }
+
     public init?(bytes: [UInt8]) {
         guard bytes.count == 10, bytes[0] == 0x02 else { return nil }
         let flags = bytes[1]

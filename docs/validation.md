@@ -104,6 +104,45 @@ La tablette n’était pas branchée pendant cette vérification de présentatio
 est donc attendu ; aucun nouvel essai du stylet n’est revendiqué pour cette
 mise à jour de présentation.
 
+## Pression du stylet (0.3.0)
+
+La sortie ajoute les sous-types tablette aux mouvements, clics et glissers.
+Les événements de proximité annoncent un stylet Wacom, la pression et un
+identifiant commun non nul. Aucune capacité d’inclinaison n’est annoncée.
+La pression USB est transmise linéairement, y compris sans mouvement ; les
+relâchements de sécurité remettent la pression à zéro avant la sortie de proximité.
+Un changement d’application provoque une nouvelle annonce des capacités,
+différée après le trait si un bouton est encore enfoncé.
+
+- **51/51 tests du cœur** : paquets, coordonnées, boutons, clics/glissers et
+  variations de pression sans déplacement.
+- **64/64 tests natifs Quartz/AppKit** : conversion des événements en `NSEvent`,
+  reconnaissance du stylet, capacités, identité, valeurs de pression graduées,
+  boutons simultanés, absence de proximité parasite pendant un trait, fins de
+  trait, perte de proximité, coordonnées invalides et arrêt du pilote.
+- Ces tests n’injectent aucun événement dans le bureau. Ils utilisent une sortie
+  de capture avec les mêmes constructeurs `CGEvent` que le pilote.
+- Sur macOS 14.1, le champ tablette Quartz conserve la précision de la structure
+  16 bits. `NSEvent.pressure` des glissers utilise le champ souris historique de
+  8 bits : la conversion est donc testée avec cette tolérance, sans prétendre
+  mesurer 1024 niveaux distincts dans toutes les applications.
+- Application 0.3.0 signée, installée dans `~/Applications/W4c0m.app` et lancée
+  via Launch Services. Les contrôles Accessibilité, émission et lecture HID
+  restent positifs. Les trois interfaces de la tablette sont présentes.
+
+Un observateur Quartz indépendant, limité au PID de l’application installée,
+a reçu en 60 secondes **3 534 événements**, dont **3 098 points pendant que
+Photoshop était actif**, et **680 valeurs de pression distinctes**. La plage
+observée va de 0,0674 à 0,9550 ; 18 appuis et 18 relâchements de pointe ont été
+reçus à cet instant. Cela vérifie la transmission depuis le matériel jusqu’au
+flux d’événements de session, sans déduire le rendu du pinceau de ces compteurs.
+
+L’utilisateur a ensuite confirmé dans **Photoshop 2022**, avec un pinceau
+configuré sur **Pen Pressure** : **« Oui, l’épaisseur varie »**, puis
+**« ça marche »**. La variation physique d’épaisseur est donc validée dans
+cette configuration. La variation d’opacité, les autres logiciels de dessin
+et les autres versions de Photoshop n’ont pas été testés séparément.
+
 ## Essais manuels restant à confirmer
 
 Le comportement de la pointe et des boutons est couvert par les tests de
@@ -117,5 +156,6 @@ confirmation de l’utilisateur :
 - Débrancher/rebrancher l’USB, essayer la veille et le réveil.
 - Sélectionner l’écran externe, changer la disposition des écrans et tester en Retina.
 
-Les pressions destinées aux applications de dessin et le multitouch sont hors
-du périmètre de cette version ; aucun test ne prétend les valider.
+La variation d’épaisseur dans Photoshop est confirmée ci-dessus. La variation
+d’opacité et les autres logiciels restent à essayer. Le multitouch reste hors
+du périmètre de cette version.

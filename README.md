@@ -2,11 +2,13 @@
 
 Pilote minimal en Swift pour la **Wacom Intuos CTH-680 branchée en USB**
 (`056a:0303`, « Intuos PTM »). Il lit les rapports HID du stylet avec IOKit
-et les convertit en événements souris Quartz, en espace utilisateur.
+et les convertit en événements de pointeur et de tablette Quartz, en espace utilisateur.
 
 - Position absolue, y compris au survol.
 - Pointe : clic gauche ; premier bouton latéral : clic droit ; second : clic milieu.
 - Glisser-déposer, double-clic et modificateurs du clavier.
+- Pression du stylet transmise aux applications de dessin, avec les informations
+  de proximité et de capacités nécessaires à Photoshop.
 - Sélection d’un écran ; conservation des proportions par défaut, par recadrage centré
   de la zone active de la tablette. Décocher l’option utilise toute la surface.
 - Pause, reconnexion USB et relâchement des boutons à la sortie de proximité,
@@ -85,11 +87,33 @@ fermer les autres pilotes de tablette, puis débrancher/rebrancher l’USB et
 mettre en pause/redémarrer W4c0m. Le pilote attend une tablette même si elle
 est absente au lancement.
 
+## Pression dans Photoshop
+
+Lancer W4c0m, puis choisir un pinceau dans Photoshop. Dans **Brush Settings →
+Shape Dynamics**, sélectionner **Pen Pressure** pour **Control** et un
+**Minimum Diameter** inférieur à 100 % (par exemple 0 %). La taille du trait
+peut alors varier avec la pression. Pour l’opacité, utiliser **Transfer →
+Opacity Jitter → Control: Pen Pressure**. Ces réglages appartiennent au pinceau ;
+le pilote ne modifie pas les préférences de Photoshop.
+
+Après la mise à jour, soulever le stylet hors de portée puis le rapprocher pour
+annoncer ses capacités. Si Photoshop ne reconnaît pas encore la pression,
+le relancer après avoir enregistré les documents ouverts, en laissant W4c0m actif.
+
+La valeur USB `0...1023` est convertie linéairement en `0...1`, sans courbe ni
+seuil supplémentaire. La pression est également transmise lorsque la pointe
+reste immobile. Elle revient à zéro au relâchement et lors des arrêts de sécurité.
+Le champ tablette Quartz conserve une précision de 16 bits ; certaines voies
+AppKit utilisent le champ souris historique de 8 bits.
+
+Voir [les réglages de dynamique des pinceaux Adobe](https://helpx.adobe.com/photoshop/desktop/apply-painting-techniques/fill-objects-selections-layers/brush-dynamics-settings.html)
+et les résultats effectivement vérifiés dans [docs/validation.md](docs/validation.md).
+
 ## Portée
 
-Cette première version émule **une souris**. Elle ne fournit pas de pression
-aux logiciels de dessin, même si la pression est décodée en interne et présente
-dans les rapports bruts. Le multitouch, la gomme comme outil de dessin, les quatre boutons
+Le pilote émet des événements souris contenant les données natives du stylet,
+ainsi que des événements de proximité. Le multitouch, l’inclinaison,
+la gomme comme outil de dessin, les quatre boutons
 de la tablette, le kit sans fil et les autres modèles ne sont pas implémentés.
 La configuration de l’écran est valable pour la session courante.
 
@@ -114,7 +138,9 @@ dans [Resources/README.md](Resources/README.md).
 
 Les tests vérifient un paquet réellement reçu de la CTH-680, les données
 tronquées, les limites d’écran, les proportions, les boutons simultanés,
-les transitions de clic/glisser, le double-clic et les relâchements de sécurité.
+les transitions de clic/glisser, le double-clic, la pression sans mouvement et les
+relâchements de sécurité. Les tests natifs contrôlent aussi les données reçues
+par `NSEvent` depuis les vrais événements Quartz, sans les injecter à l’écran.
 Ils ne déplacent pas le pointeur. Le fichier [docs/validation.md](docs/validation.md)
 distingue les vérifications automatiques des essais matériels réalisés.
 
@@ -127,6 +153,9 @@ suivantes servent à identifier le protocole USB, sans dépendance d’exécutio
 - [Rapports Intuos d’OpenTabletDriver](https://github.com/OpenTabletDriver/OpenTabletDriver/blob/master/OpenTabletDriver.Configurations/Parsers/Wacom/Intuos/IntuosTabletReport.cs) : disposition des champs.
 - [Pilote Wacom Linux v6.12](https://github.com/torvalds/linux/blob/v6.12/drivers/hid/wacom_wac.c), `wacom_bpt_pen` : bits de proximité, disponibilité et boutons.
 - [Apple IOHIDDevice](https://developer.apple.com/documentation/iokit/iohiddevice) et [Quartz CGEvent](https://developer.apple.com/documentation/coregraphics/cgevent) : accès HID et émission des événements.
+- [Compatibilité Adobe d’OpenTabletDriver, PR #3761](https://github.com/OpenTabletDriver/OpenTabletDriver/pull/3761) : identifiant commun entre proximité et points, capacités Wacom et sous-types tablette.
+- [Correction des relâchements, PR #3764](https://github.com/OpenTabletDriver/OpenTabletDriver/pull/3764) : ne pas intercaler une annonce de proximité sur un relâchement.
+- En-tête Apple `IOKit/hidsystem/IOLLEvent.h` : masques de capacités `NX_TABLET_CAPABILITY_*`, boutons et structure des événements.
 
 Rapport de 10 octets : `02 flags x_lo x_hi y_lo y_hi p_lo p_hi distance reserved`.
 Flags : `0x80` portée, `0x40` position valide, `0x20` prêt,

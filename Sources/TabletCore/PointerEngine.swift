@@ -51,13 +51,13 @@ public final class PointerEngine {
     }
     private var clicks: [MouseButton: Click] = [:]
     private var counts: [MouseButton: Int] = [:]
+    private var previousPressure: Double = 0
 
     public init(mapping: ScreenMapping) { self.mapping = mapping }
 
     public func process(_ report: PenReport, time: TimeInterval) -> [PointerAction] {
-        guard report.inRange, report.hasPosition else { return releaseAll() }
         // Invalid coordinates must not teleport the pointer or leave a click stuck.
-        guard report.x <= PenReport.maxX, report.y <= PenReport.maxY else { return releaseAll() }
+        guard report.hasValidPosition else { return releaseAll() }
         let point = mapping.point(x: report.x, y: report.y)
         var desired: Set<MouseButton> = []
         if report.tip { desired.insert(.left) }
@@ -69,7 +69,10 @@ public final class PointerEngine {
                 clicks.removeValue(forKey: button)
             }
         }
-        if position != point {
+        // A stationary pen can still change brush size/opacity. A button transition
+        // already carries that pressure, so do not add a drag before its down/up.
+        let pressureChanged = report.normalizedPressure != previousPressure && desired == held
+        if position != point || pressureChanged {
             let drag = MouseButton.allCases.first { held.contains($0) }
             actions.append(.move(point, dragging: drag))
         }
@@ -88,6 +91,7 @@ public final class PointerEngine {
             actions.append(.down(button, point, clickCount: count))
         }
         held = desired
+        previousPressure = report.normalizedPressure
         return actions
     }
 
@@ -101,6 +105,7 @@ public final class PointerEngine {
         clicks.removeAll()
         counts.removeAll()
         position = nil
+        previousPressure = 0
         return actions
     }
 
