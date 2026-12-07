@@ -19,10 +19,10 @@ final class InstanceLock {
             .appendingPathComponent("W4c0m", isDirectory: true)
         try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
         let opened = open(directory.appendingPathComponent("driver.lock").path, O_CREAT | O_RDWR, 0o600)
-        guard opened >= 0 else { throw DriverError.message("Impossible de créer le verrou W4c0m.") }
+        guard opened >= 0 else { throw DriverError.message("Could not create the driver lock.") }
         guard flock(opened, LOCK_EX | LOCK_NB) == 0 else {
             close(opened)
-            throw DriverError.message("W4c0m est déjà actif. Mets l’autre instance en pause ou quitte-la.")
+            throw DriverError.message("W4c0m is already running. Pause or quit the other instance.")
         }
         descriptor = opened
     }
@@ -52,7 +52,7 @@ final class TabletDriver {
     let output = MouseOutput()
     var raw = false
     var onStatus: (() -> Void)?
-    private(set) var status = "En pause"
+    private(set) var status = "Paused"
     private(set) var running = false
     private(set) var packetCount = 0
     private(set) var penReportCount = 0
@@ -111,10 +111,10 @@ final class TabletDriver {
         if !raw {
             let permissions = Permissions.current
             guard permissions.postEvents else {
-                throw DriverError.message("Autorisation Accessibilité requise pour déplacer le pointeur.")
+                throw DriverError.message("Accessibility access is required.")
             }
             guard permissions.readTablet else {
-                throw DriverError.message("Autorisation Surveillance de l’entrée requise pour ouvrir la tablette.")
+                throw DriverError.message("Input Monitoring access is required.")
             }
             lock = try InstanceLock()
         }
@@ -123,7 +123,7 @@ final class TabletDriver {
         packetCount = 0; penReportCount = 0; lastReport = nil
         failure = nil
         running = true
-        updateStatus("En attente de la CTH-680 USB…")
+        updateStatus("Waiting for tablet…")
         IOHIDManagerSetDeviceMatching(hidManager, Self.matching)
         let context = Unmanaged.passUnretained(self).toOpaque()
         IOHIDManagerRegisterDeviceMatchingCallback(hidManager, { context, result, _, device in
@@ -148,10 +148,10 @@ final class TabletDriver {
             // The pen streams continuously in range. Release after a stalled USB connection.
             if ProcessInfo.processInfo.systemUptime - self.lastPacketTime > 2, !self.engine.held.isEmpty {
                 self.releaseButtons()
-                self.updateStatus("Flux du stylet interrompu : clics relâchés.")
+                self.updateStatus("Pen data stopped. Buttons released.")
             }
             if !self.raw && !Permissions.current.ready {
-                self.failConnection("Autorisation retirée : pilote en pause.")
+                self.failConnection("Permission removed. Driver paused.")
             }
         }
         if let watchdog { RunLoop.main.add(watchdog, forMode: .common) }
@@ -171,7 +171,7 @@ final class TabletDriver {
         connections.removeAll()
         manager = nil
         lock = nil
-        updateStatus("En pause")
+        updateStatus("Paused")
     }
 
     func releaseButtons() {
@@ -191,17 +191,17 @@ final class TabletDriver {
         guard isPen || (isMouse && !raw) else { return }
         let location = number(device, kIOHIDLocationIDKey)
         if let existing = connections.values.first, existing.location != location {
-            log("Une seconde CTH-680 est ignorée ; une seule tablette est prise en charge.")
+            log("Additional CTH-680 ignored. Only one tablet is supported.")
             return
         }
         let result = IOHIDDeviceOpen(device, raw ? 0 : IOOptionBits(kIOHIDOptionsTypeSeizeDevice))
         guard result == kIOReturnSuccess else {
-            failConnection("Ouverture \(isPen ? "stylet" : "souris USB") impossible (\(hex(result))). Vérifie les autorisations et ferme les autres pilotes.")
+            failConnection("Could not open the \(isPen ? "pen" : "USB mouse") (\(hex(result))). Check permissions and close other tablet drivers.")
             return
         }
         let connection = HIDConnection(device: device, isPen: isPen, location: location, owner: self)
         connections[id] = connection
-        guard isPen else { log("Interface souris de compatibilité réservée (pas de mouvements en double)."); return }
+        guard isPen else { log("Compatibility mouse interface reserved."); return }
 
         if !raw {
             var mode: [UInt8] = [2, 0]
@@ -212,11 +212,11 @@ final class TabletDriver {
                 let absoluteMode: [UInt8] = [2, 2]
                 let setResult = IOHIDDeviceSetReport(device, kIOHIDReportTypeFeature, 2, absoluteMode, absoluteMode.count)
                 guard setResult == kIOReturnSuccess else {
-                    failConnection("Activation du mode absolu impossible (\(hex(setResult))). Débranche/rebranche la tablette.")
+                    failConnection("Could not enable absolute mode (\(hex(setResult))). Reconnect the tablet.")
                     return
                 }
                 connection.changedMode = true
-                if connection.originalMode == nil { log("Mode initial non lisible ; débrancher la tablette rétablit son état initial.") }
+                if connection.originalMode == nil { log("Could not read the initial USB mode. Unplug the tablet to reset it.") }
             }
         }
         IOHIDDeviceRegisterInputReportCallback(device, connection.buffer, 512, { context, result, _, type, reportID, bytes, length in
@@ -225,7 +225,7 @@ final class TabletDriver {
             guard let owner = connection.owner else { return }
             guard result == kIOReturnSuccess else {
                 owner.releaseButtons()
-                owner.updateStatus("Erreur de lecture USB : \(hex(result))")
+                owner.updateStatus("USB read error: \(hex(result))")
                 return
             }
             guard type == kIOHIDReportTypeInput, length > 0, length <= 512 else { return }
@@ -233,14 +233,14 @@ final class TabletDriver {
         }, Unmanaged.passUnretained(connection).toOpaque())
         IOHIDDeviceScheduleWithRunLoop(device, CFRunLoopGetMain(), CFRunLoopMode.commonModes.rawValue)
         lastPacketTime = ProcessInfo.processInfo.systemUptime
-        updateStatus(raw ? "Lecture brute active, sans commande du pointeur." : "CTH-680 connectée — approche le stylet.")
+        updateStatus(raw ? "Reading raw data. Pointer control is off." : "Tablet connected. Waiting for pen…")
     }
 
     private func detach(_ device: IOHIDDevice) {
         guard let connection = connections.removeValue(forKey: registryID(device)) else { return }
         if connection.isPen { releaseButtons(); lastReport = nil }
         closeConnection(connection, removed: true)
-        updateStatus(connected ? "CTH-680 connectée" : "Tablette débranchée — reconnexion automatique.")
+        updateStatus(connected ? "Tablet connected" : "Tablet disconnected. Waiting to reconnect…")
     }
 
     private func closeConnection(_ connection: HIDConnection, removed: Bool = false) {
@@ -249,7 +249,7 @@ final class TabletDriver {
             IOHIDDeviceRegisterInputReportCallback(connection.device, connection.buffer, 512, nil, nil)
             if !removed, connection.changedMode, let mode = connection.originalMode {
                 let result = IOHIDDeviceSetReport(connection.device, kIOHIDReportTypeFeature, 2, mode, mode.count)
-                if result != kIOReturnSuccess { log("Restauration du mode USB : \(hex(result)). Débranche/rebranche si nécessaire.") }
+                if result != kIOReturnSuccess { log("USB mode restore failed: \(hex(result)). Reconnect the tablet if needed.") }
             }
         }
         IOHIDDeviceClose(connection.device, 0)
@@ -267,7 +267,7 @@ final class TabletDriver {
             output.post(engine.process(report, time: lastPacketTime))
             if !report.inRange || !report.hasPosition { output.resetPosition() }
         }
-        if penReportCount == 1 { updateStatus(raw ? "Données du stylet reçues." : "Pilote actif — position absolue et 3 clics.") }
+        if penReportCount == 1 { updateStatus(raw ? "Receiving pen data" : "Active") }
     }
 
     private func updateStatus(_ text: String) { status = text; log(text); onStatus?() }

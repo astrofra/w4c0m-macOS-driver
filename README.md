@@ -27,17 +27,17 @@ open "$HOME/Applications/W4c0m.app"
 ```
 
 L’application apparaît aussi dans la barre des menus. Elle démarre le pilote si
-les autorisations sont déjà disponibles. Sinon, **Configurer les accès…** ouvre
+les autorisations sont déjà disponibles. Sinon, **Set Up…** ouvre
 le réglage manquant. Ses boutons permettent également d’autoriser
 **W4c0m** dans Réglages Système → Confidentialité et sécurité :
 
 1. **Accessibilité**, pour déplacer le pointeur et produire les clics.
 2. **Surveillance de l’entrée**, pour ouvrir les interfaces HID.
-3. Cliquer sur **Relancer** si macOS le demande, puis sur **Démarrer**.
+3. Cliquer sur **Restart App** si macOS le demande, puis sur **Start**.
 
-Pour arrêter : **Mettre en pause** ou **Quitter W4c0m**. Fermer la fenêtre laisse
+Pour arrêter : **Pause** ou **Quit W4c0m**. Fermer la fenêtre laisse
 le pilote actif dans la barre des menus. Le trackpad et les autres souris restent utilisables.
-Un clic sur l’icône du Dock ou **Afficher W4c0m** dans le menu rouvre la fenêtre.
+Un clic sur l’icône du Dock ou **Show W4c0m** dans le menu rouvre la fenêtre.
 L’application ne s’ajoute pas automatiquement aux éléments d’ouverture.
 
 Le script installe l’application dans `~/Applications/W4c0m.app`, à un emplacement
@@ -50,8 +50,8 @@ celle-ci peut invalider les autorisations à chaque reconstruction.
 
 Si les interrupteurs sont activés mais que l’application indique un refus,
 retirer l’ancienne entrée **W4c0m** avec **−**, puis ajouter avec **+** l’application
-installée dans `~/Applications`. **Afficher l’app** sélectionne le bon exemplaire
-dans le Finder. Terminer par **Relancer**. Cela peut être nécessaire lors du
+installée dans `~/Applications`. **Show App** sélectionne le bon exemplaire
+dans le Finder. Terminer par **Restart App**. Cela peut être nécessaire lors du
 premier passage d’une signature ad hoc à une signature Developer ID.
 Une seule instance active est admise.
 
@@ -88,8 +88,8 @@ est absente au lancement.
 ## Portée
 
 Cette première version émule **une souris**. Elle ne fournit pas de pression
-aux logiciels de dessin, même si la pression est décodée et affichée pour le
-diagnostic. Le multitouch, la gomme comme outil de dessin, les quatre boutons
+aux logiciels de dessin, même si la pression est décodée en interne et présente
+dans les rapports bruts. Le multitouch, la gomme comme outil de dessin, les quatre boutons
 de la tablette, le kit sans fil et les autres modèles ne sont pas implémentés.
 La configuration de l’écran est valable pour la session courante.
 
@@ -101,6 +101,12 @@ USB réinitialise également la tablette. Après un arrêt forcé (`kill -9`),
 relancer puis quitter normalement, ou débrancher/rebrancher.
 
 ## Vérification
+
+L’interface est en anglais. Son icône vient du portrait fourni pour le projet,
+recadré sur la tête entière. Le PNG source est dans [Resources/AppIcon.png](Resources/AppIcon.png) ;
+`scripts/build-icon.sh` prépare les tailles standard et Retina, puis le fichier
+ICNS est inclus dans l’application. La préparation de l’image est documentée
+dans [Resources/README.md](Resources/README.md).
 
 ```sh
 ./scripts/test.sh

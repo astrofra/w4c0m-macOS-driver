@@ -2,6 +2,7 @@
 set -euo pipefail
 cd "$(dirname "$0")/.."
 ./scripts/build.sh
+./scripts/build-icon.sh
 bin_dir="$PWD/.build/native"
 app_path="$PWD/dist/W4c0m.app"
 mkdir -p "$app_path/Contents/MacOS"
@@ -14,17 +15,20 @@ cat > "$app_path/Contents/Info.plist" <<'PLIST'
   <key>CFBundleDisplayName</key><string>W4c0m</string>
   <key>CFBundleIdentifier</key><string>org.w4c0m.CTH680</string>
   <key>CFBundleExecutable</key><string>w4c0m</string>
+  <key>CFBundleIconFile</key><string>W4c0m.icns</string>
+  <key>CFBundleDevelopmentRegion</key><string>en</string>
   <key>CFBundlePackageType</key><string>APPL</string>
-  <key>CFBundleShortVersionString</key><string>0.1.1</string>
-  <key>CFBundleVersion</key><string>2</string>
+  <key>CFBundleShortVersionString</key><string>0.2.0</string>
+  <key>CFBundleVersion</key><string>3</string>
   <key>LSMinimumSystemVersion</key><string>13.0</string>
   <key>NSHighResolutionCapable</key><true/>
-  <key>NSInputMonitoringUsageDescription</key><string>Lire les coordonnées et les boutons de votre tablette Wacom CTH-680.</string>
-  <key>NSHumanReadableCopyright</key><string>GPL-3.0-or-later. Voir LICENSE dans le dépôt.</string>
+  <key>NSInputMonitoringUsageDescription</key><string>Read pen position and buttons from the Wacom CTH-680.</string>
+  <key>NSHumanReadableCopyright</key><string>GPL-3.0-or-later. See LICENSE.</string>
 </dict></plist>
 PLIST
 mkdir -p "$app_path/Contents/Resources"
 cp LICENSE "$app_path/Contents/Resources/LICENSE"
+cp "$bin_dir/W4c0m.icns" "$app_path/Contents/Resources/W4c0m.icns"
 signing_identity="${W4C0M_SIGN_IDENTITY:-}"
 if [ -z "$signing_identity" ]; then
   signing_identity="$(security find-identity -v -p codesigning | awk '/"Developer ID Application:/ {print $2; exit}')"

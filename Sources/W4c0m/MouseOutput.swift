@@ -69,7 +69,7 @@ struct DisplayInfo {
             let screen = NSScreen.screens.first {
                 ($0.deviceDescription[NSDeviceDescriptionKey("NSScreenNumber")] as? NSNumber)?.uint32Value == id
             }
-            return DisplayInfo(id: id, name: screen?.localizedName ?? "Écran \(id)", bounds: CGDisplayBounds(id))
+            return DisplayInfo(id: id, name: screen?.localizedName ?? "Display \(id)", bounds: CGDisplayBounds(id))
         }
     }
 }

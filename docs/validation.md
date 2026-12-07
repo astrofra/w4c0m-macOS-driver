@@ -86,6 +86,24 @@ Le blocage au démarrage est donc résolu dans la session après redémarrage.
 Cette confirmation ne détaille pas séparément tous les essais manuels listés
 plus haut (notamment veille, reconnexion et changement d’écran).
 
+## Icône et interface anglaise (0.2.0)
+
+Le portrait fourni a été préparé avec imagegen, avec un cadrage sur la tête
+entière. Le PNG maître et le prompt sont conservés dans `Resources/`.
+Le fichier ICNS a été reconverti en iconset pour vérifier ses dix dimensions
+standard et Retina, de 16 à 1024 pixels.
+
+L’application a été compilée, signée, installée et relancée. Le fichier
+Info.plist référence l’icône et la langue anglaise. La designated requirement
+est identique à celle de la version installée auparavant ; les trois contrôles
+d’accès restent positifs. Une capture de la fenêtre a confirmé l’affichage
+de l’icône, les libellés anglais et l’absence de contenu tronqué.
+
+La tablette n’était pas branchée pendant cette vérification de présentation
+(aucune interface CTH-680 dans IORegistry). L’état « Waiting for tablet… »
+est donc attendu ; aucun nouvel essai du stylet n’est revendiqué pour cette
+mise à jour de présentation.
+
 ## Essais manuels restant à confirmer
 
 Le comportement de la pointe et des boutons est couvert par les tests de

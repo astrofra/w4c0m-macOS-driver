@@ -5,19 +5,19 @@ import IOKit.hid
 setbuf(stdout, nil)
 let arguments = Array(CommandLine.arguments.dropFirst())
 let usage = """
-W4c0m — pilote minimal pour Wacom Intuos CTH-680 USB (056a:0303)
+W4c0m — Wacom Intuos CTH-680 USB driver (056a:0303)
 
-  w4c0m                         Application avec fenêtre et menu
-  w4c0m --run                   Position absolue + clics (Ctrl-C pour arrêter)
-  w4c0m --raw                   Paquets bruts, sans injection ni changement de mode USB
-  w4c0m --diagnose              Matériel, autorisations, écrans (aucun changement)
-  w4c0m --run --duration 10     Essai de 10 secondes
-  w4c0m --run --display ID      Choisir un écran (ID donné par --diagnose)
-  w4c0m --run --stretch         Utiliser toute la tablette, sans garder les proportions
+  w4c0m                         Open the app
+  w4c0m --run                   Absolute position and clicks (Ctrl-C to stop)
+  w4c0m --raw                   Read raw reports without controlling the pointer
+  w4c0m --diagnose              Show hardware, permissions and displays
+  w4c0m --run --duration 10     Run for 10 seconds
+  w4c0m --run --display ID      Select a display (see --diagnose)
+  w4c0m --run --stretch         Use the full tablet without preserving proportions
 
-Pointe = gauche ; bouton 1 = droit ; bouton 2 = milieu.
-Sans sudo. Autoriser Accessibilité et Surveillance de l’entrée dans macOS.
-Licence GPL-3.0-or-later ; aucune garantie. Voir LICENSE.
+Tip: left click. Button 1: right click. Button 2: middle click.
+Allow Accessibility and Input Monitoring in macOS. No sudo required.
+GPL-3.0-or-later. No warranty. See LICENSE.
 """
 var mode = "gui"
 var duration: Double?
@@ -31,26 +31,26 @@ while index < arguments.count {
     switch arg {
     case "--help", "-h": print(usage); exit(0)
     case "--run", "--raw", "--diagnose":
-        if specifiedMode { fail("Choisis un seul mode : --run, --raw ou --diagnose.") }
+        if specifiedMode { fail("Choose one mode: --run, --raw or --diagnose.") }
         specifiedMode = true; mode = String(arg.dropFirst(2))
     case "--stretch": preserveAspect = false
     case "--duration":
         index += 1
         guard index < arguments.count, let value = Double(arguments[index]), value.isFinite, value > 0 else {
-            fail("--duration attend un nombre de secondes positif.")
+            fail("--duration requires a positive number of seconds.")
         }
         duration = value
     case "--display":
         index += 1
         guard index < arguments.count, let value = UInt32(arguments[index]), DisplayInfo.all().contains(where: { $0.id == value }) else {
-            fail("--display attend l’identifiant d’un écran actif (voir --diagnose).")
+            fail("--display requires an active display ID (see --diagnose).")
         }
         display = value
-    default: fail("Option inconnue : \(arg)\n\(usage)")
+    default: fail("Unknown option: \(arg)\n\(usage)")
     }
     index += 1
 }
-if mode == "gui" && (duration != nil || display != nil) { fail("Utilise --run avec --duration ou --display.") }
+if mode == "gui" && (duration != nil || display != nil) { fail("Use --run with --duration or --display.") }
 
 if mode == "diagnose" {
     print("W4c0m · \(ProcessInfo.processInfo.operatingSystemVersionString)")
@@ -58,14 +58,14 @@ if mode == "diagnose" {
     let manager = IOHIDManagerCreate(kCFAllocatorDefault, 0)
     IOHIDManagerSetDeviceMatching(manager, TabletDriver.matching)
     let devices = IOHIDManagerCopyDevices(manager) as? Set<IOHIDDevice> ?? []
-    print("Interfaces CTH-680 : \(devices.count)")
+    print("CTH-680 interfaces: \(devices.count)")
     for device in devices.sorted(by: { number($0, kIOHIDMaxInputReportSizeKey) < number($1, kIOHIDMaxInputReportSizeKey) }) {
-        print(String(format: "  USB 056a:0303 · usage %04x:%04x · rapport %d octets · emplacement %08x",
+        print(String(format: "  USB 056a:0303 · usage %04x:%04x · report %d bytes · location %08x",
                      number(device, kIOHIDPrimaryUsagePageKey), number(device, kIOHIDPrimaryUsageKey),
                      number(device, kIOHIDMaxInputReportSizeKey), number(device, kIOHIDLocationIDKey)))
     }
     for screen in DisplayInfo.all() {
-        print("Écran \(screen.id) : \(screen.name), \(screen.bounds)\(screen.id == CGMainDisplayID() ? " (principal)" : "")")
+        print("Display \(screen.id): \(screen.name), \(screen.bounds)\(screen.id == CGMainDisplayID() ? " (main)" : "")")
     }
     exit(devices.isEmpty ? 2 : 0)
 }
@@ -103,8 +103,8 @@ if mode == "gui" {
     }
     CFRunLoopRun()
     timer?.invalidate()
-    log("Fin : \(driver.packetCount) paquets, \(driver.penReportCount) rapports stylet, \(driver.output.eventsPosted) événements souris émis.")
+    log("Stopped: \(driver.packetCount) packets, \(driver.penReportCount) pen reports, \(driver.output.eventsPosted) mouse events posted.")
     if let failure = driver.failure { fail(failure) }
-    if duration != nil && driver.penReportCount == 0 { fail("Aucun rapport du stylet reçu pendant l’essai.") }
+    if duration != nil && driver.penReportCount == 0 { fail("No pen reports received during this run.") }
 }
 withExtendedLifetime(signalSources) {}

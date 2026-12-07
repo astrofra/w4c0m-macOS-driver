@@ -40,6 +40,6 @@ struct Permissions: Equatable {
     }
 
     var diagnostic: String {
-        "Accessibilité=\(accessibility), émission souris=\(postEvents), lecture HID=\(readTablet)"
+        "Accessibility=\(accessibility), event posting=\(postEvents), HID input=\(readTablet)"
     }
 }
