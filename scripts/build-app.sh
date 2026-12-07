@@ -18,8 +18,8 @@ cat > "$app_path/Contents/Info.plist" <<'PLIST'
   <key>CFBundleIconFile</key><string>W4c0m.icns</string>
   <key>CFBundleDevelopmentRegion</key><string>en</string>
   <key>CFBundlePackageType</key><string>APPL</string>
-  <key>CFBundleShortVersionString</key><string>0.4.0</string>
-  <key>CFBundleVersion</key><string>5</string>
+  <key>CFBundleShortVersionString</key><string>0.4.1</string>
+  <key>CFBundleVersion</key><string>6</string>
   <key>LSMinimumSystemVersion</key><string>13.0</string>
   <key>NSHighResolutionCapable</key><true/>
   <key>NSInputMonitoringUsageDescription</key><string>Read pen position, pressure and buttons from the Wacom CTH-680.</string>

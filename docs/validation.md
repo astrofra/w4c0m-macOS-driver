@@ -168,6 +168,32 @@ donc validés dans Photoshop 2022. La variation de pression de la gomme est
 couverte par les tests natifs, sans confirmation physique distincte de son effet
 sur la taille ou l’opacité de l’effacement.
 
+## README anglais et icône arrondie (0.4.1)
+
+Le README principal a été traduit en anglais et réduit d’environ 56 %, en
+conservant l’installation, les autorisations, les réglages Photoshop, le
+dépannage et les commandes de développement. Les liens locaux et les scripts
+référencés ont été vérifiés.
+
+Le portrait original est conservé dans `Resources/AppIconSource.png`. Le script
+Swift `scripts/round-icon.swift` le place dans une tuile arrondie avec un canal
+alpha, sans redessiner le personnage. Le maître final est un PNG RGBA de
+1024 × 1024 pixels. Son extérieur est transparent, son centre opaque et ses
+bords anticrénelés. Les dix représentations standard et Retina ont été
+recontrôlées après conversion aller-retour du fichier ICNS ; elles conservent
+toutes l’alpha.
+
+L’application 0.4.1 a été compilée, signée explicitement avec le certificat
+Developer ID Application existant de l’utilisateur, puis installée et relancée.
+`codesign --verify --strict` réussit. La designated requirement est identique à
+celle de la version précédente et les contrôles Accessibilité, émission et
+lecture HID restent positifs. Une capture de la fenêtre confirme l’affichage
+de la nouvelle icône arrondie et des autorisations accordées.
+
+La tablette n’était pas connectée pendant cette vérification de présentation ;
+l’état « Waiting for tablet… » est attendu. Aucun nouveau test matériel du
+stylet n’est revendiqué pour cette mise à jour.
+
 ## Essais manuels restant à confirmer
 
 Le comportement de la pointe et des boutons est couvert par les tests de

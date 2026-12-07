@@ -1,17 +1,33 @@
 # App icon
 
-`AppIcon.png` is the square master for W4c0m's app icon, prepared from the
-character drawing supplied by Astrofra. The complete head remains visible.
+`AppIconSource.png` is the original 1254 × 1254 portrait crop prepared from the
+character drawing supplied by Astrofra. `AppIcon.png` is the final 1024 × 1024
+RGBA icon, with rounded corners and a transparent exterior. The complete head
+remains visible.
+
+`scripts/round-icon.swift` uses CoreGraphics to fit the original portrait inside
+an opaque white tile and apply a smooth rounded mask. It preserves the artwork
+without redrawing it. The tile has a 64-pixel outer margin and a corner radius
+of 20% of its width.
+
+To regenerate the rounded master:
+
+```sh
+mkdir -p .build
+xcrun swiftc -framework CoreGraphics -framework ImageIO scripts/round-icon.swift -o .build/round-icon
+.build/round-icon Resources/AppIconSource.png Resources/AppIcon.png
+```
 
 `scripts/build-icon.sh` uses macOS `sips` and `iconutil` to produce all ten
 standard and Retina icon representations, from 16 to 1024 pixels. The result
 is `.build/native/W4c0m.icns`, copied into the app bundle during the build.
 Rebuilding the icon does not require an image-generation service.
 
-## Image preparation
+## Original portrait preparation
 
 Tool: built-in imagegen, edit mode, one attached input image, opaque background.
-Output master: 1254 × 1254 pixels.
+Output: `AppIconSource.png`, 1254 × 1254 pixels. The rounded mask is applied
+afterwards by the Swift tool above; imagegen is not needed to rebuild it.
 
 Prompt used:
 
