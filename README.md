@@ -9,6 +9,7 @@ et les convertit en événements de pointeur et de tablette Quartz, en espace ut
 - Glisser-déposer, double-clic et modificateurs du clavier.
 - Pression du stylet transmise aux applications de dessin, avec les informations
   de proximité et de capacités nécessaires à Photoshop.
+- Gomme au dos du stylet : changement automatique d’outil et pression conservée.
 - Sélection d’un écran ; conservation des proportions par défaut, par recadrage centré
   de la zone active de la tablette. Décocher l’option utilise toute la surface.
 - Pause, reconnexion USB et relâchement des boutons à la sortie de proximité,
@@ -109,11 +110,22 @@ AppKit utilisent le champ souris historique de 8 bits.
 Voir [les réglages de dynamique des pinceaux Adobe](https://helpx.adobe.com/photoshop/desktop/apply-painting-techniques/fill-objects-selections-layers/brush-dynamics-settings.html)
 et les résultats effectivement vérifiés dans [docs/validation.md](docs/validation.md).
 
+## Gomme au dos du stylet
+
+Retourner le stylet et approcher sa gomme de la tablette. W4c0m annonce alors
+l’outil gomme natif de macOS ; Photoshop peut l’utiliser pour effacer, avec la
+pression. Revenir à la pointe annonce à nouveau le stylet pour dessiner.
+Aucun raccourci clavier n’est envoyé et le pilote ne modifie pas les préférences
+de Photoshop. Le stylet doit posséder une gomme électronique compatible.
+
+Le changement d’outil termine d’abord le trait précédent, même si le rapport USB
+de sortie de portée a été perdu. Cela évite de conserver un clic enfoncé ou de
+transformer le premier contact de l’autre extrémité en double-clic.
+
 ## Portée
 
 Le pilote émet des événements souris contenant les données natives du stylet,
-ainsi que des événements de proximité. Le multitouch, l’inclinaison,
-la gomme comme outil de dessin, les quatre boutons
+ainsi que des événements de proximité. Le multitouch, l’inclinaison, les quatre boutons
 de la tablette, le kit sans fil et les autres modèles ne sont pas implémentés.
 La configuration de l’écran est valable pour la session courante.
 
@@ -138,8 +150,8 @@ dans [Resources/README.md](Resources/README.md).
 
 Les tests vérifient un paquet réellement reçu de la CTH-680, les données
 tronquées, les limites d’écran, les proportions, les boutons simultanés,
-les transitions de clic/glisser, le double-clic, la pression sans mouvement et les
-relâchements de sécurité. Les tests natifs contrôlent aussi les données reçues
+les transitions de clic/glisser, le double-clic, la pression sans mouvement,
+le passage pointe/gomme et les relâchements de sécurité. Les tests natifs contrôlent aussi les données reçues
 par `NSEvent` depuis les vrais événements Quartz, sans les injecter à l’écran.
 Ils ne déplacent pas le pointeur. Le fichier [docs/validation.md](docs/validation.md)
 distingue les vérifications automatiques des essais matériels réalisés.

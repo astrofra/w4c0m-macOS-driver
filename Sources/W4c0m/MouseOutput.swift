@@ -15,6 +15,7 @@ final class MouseOutput {
     private var buttons: Int64 = 0
     private var clickCounts: [MouseButton: Int] = [:]
     private var needsProximityAnnouncement = false
+    private var isEraser = false
     private(set) var inProximity = false
     private(set) var eventsPosted = 0
 
@@ -25,7 +26,17 @@ final class MouseOutput {
 
     func requestProximityAnnouncement() { needsProximityAnnouncement = true }
 
-    func post(_ actions: [PointerAction], report: PenReport) {
+    func process(_ report: PenReport, engine: PointerEngine, time: TimeInterval) {
+        // A tool flip normally includes an out-of-range report, but do not rely
+        // on receiving it. End the old tool's stroke before announcing the new
+        // end of the pen, and clear click history so it cannot become a double-click.
+        if inProximity && report.hasValidPosition && isEraser != report.eraser {
+            release(engine.releaseAll())
+        }
+        post(engine.process(report, time: time), report: report)
+    }
+
+    private func post(_ actions: [PointerAction], report: PenReport) {
         guard report.hasValidPosition else { release(actions); return }
         autoreleasepool {
             lastReport = report
@@ -38,6 +49,7 @@ final class MouseOutput {
                     case let .move(p, _), let .down(_, p, _), let .up(_, p, _): return p
                     }
                 } ?? previous ?? CGEvent(source: nil)?.location ?? .zero
+                isEraser = report.eraser
                 postProximity(entering: true, at: point)
                 inProximity = true
                 needsProximityAnnouncement = false
@@ -56,6 +68,7 @@ final class MouseOutput {
                 postProximity(entering: false, at: point)
             }
             inProximity = false
+            isEraser = false
             needsProximityAnnouncement = false
             previous = nil
             lastReport = nil
@@ -76,7 +89,9 @@ final class MouseOutput {
             }
             event.flags = CGEventSource.flagsState(.combinedSessionState)
             event.setIntegerValueField(.tabletProximityEventEnterProximity, value: entering ? 1 : 0)
-            event.setIntegerValueField(.tabletProximityEventPointerType, value: 1) // NX_TABLET_POINTER_PEN
+            // NX_TABLET_POINTER_PEN / NX_TABLET_POINTER_ERASER. The physical
+            // stylus identity stays the same; proximity selects which end is active.
+            event.setIntegerValueField(.tabletProximityEventPointerType, value: isEraser ? 3 : 1)
             event.setIntegerValueField(.tabletProximityEventCapabilityMask, value: Self.capabilities)
             event.setIntegerValueField(.tabletProximityEventDeviceID, value: Self.deviceID)
             event.setIntegerValueField(.tabletProximityEventSystemTabletID, value: Self.deviceID)

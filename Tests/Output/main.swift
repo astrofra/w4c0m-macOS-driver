@@ -20,7 +20,7 @@ var time: Double = 0
 func send(_ report: PenReport) {
     events.removeAll()
     time += 0.01
-    output.post(engine.process(report, time: time), report: report)
+    output.process(report, engine: engine, time: time)
 }
 func isProximity(_ event: CGEvent) -> Bool {
     event.type == .tabletProximity || event.getIntegerValueField(.mouseEventSubtype) == 2
@@ -97,6 +97,44 @@ expect(NSEvent(cgEvent: events[0])?.pressure == 0, "stop cannot leave pressure h
 events.removeAll()
 output.release(engine.releaseAll())
 expect(events.isEmpty, "cleanup is idempotent")
+
+send(packet(flags: 0xe8))
+expect(events.prefix(2).allSatisfy { NSEvent(cgEvent: $0)?.pointingDeviceType == .eraser }, "AppKit recognizes the eraser end on entry")
+expect(events.prefix(2).allSatisfy { NSEvent(cgEvent: $0)?.isEnteringProximity == true }, "eraser announces entry before contact")
+expect(events.last?.getDoubleValueField(.tabletEventPointPressure) == 0, "eraser hover has zero pressure")
+send(packet(flags: 0xe9, pressure: 300))
+expect(events.count == 1 && events[0].type == .leftMouseDown, "eraser contact starts a stroke")
+expect(abs(events[0].getDoubleValueField(.tabletEventPointPressure) - 300.0 / 1023) < 1.0 / 65535, "eraser contact carries pressure")
+send(packet(flags: 0xe9, pressure: 800))
+expect(events.count == 1 && events[0].type == .leftMouseDragged, "stationary eraser pressure is transmitted")
+expect(abs(events[0].getDoubleValueField(.tabletEventPointPressure) - 800.0 / 1023) < 1.0 / 65535, "eraser pressure remains graduated")
+
+// Deliberately omit the usual out-of-range packet when flipping the pen.
+send(packet(flags: 0xe1, pressure: 400))
+expect(events.map(\.type) == [.leftMouseUp, .tabletProximity, .mouseMoved,
+                            .tabletProximity, .mouseMoved, .mouseMoved, .leftMouseDown], "tool flip ends old stroke, exits, enters, then starts new stroke")
+expect(events[0].getDoubleValueField(.tabletEventPointPressure) == 0, "old tool is released with zero pressure")
+expect(NSEvent(cgEvent: events[1])?.pointingDeviceType == .eraser && NSEvent(cgEvent: events[1])?.isEnteringProximity == false, "tool flip exits with the old eraser identity")
+expect(NSEvent(cgEvent: events[3])?.pointingDeviceType == .pen && NSEvent(cgEvent: events[3])?.isEnteringProximity == true, "tool flip announces the pen before painting")
+expect(events.last?.getIntegerValueField(.mouseEventClickState) == 1, "tool flip resets double-click history")
+expect(abs(events.last!.getDoubleValueField(.tabletEventPointPressure) - 400.0 / 1023) < 1.0 / 65535, "new tool gets its own pressure")
+
+send(packet(flags: 0xe8))
+expect(events[0].type == .leftMouseUp && NSEvent(cgEvent: events[1])?.pointingDeviceType == .pen, "pen-to-eraser flip releases the pen first")
+expect(NSEvent(cgEvent: events[3])?.pointingDeviceType == .eraser, "pen-to-eraser flip announces eraser")
+output.requestProximityAnnouncement()
+send(packet(flags: 0xe8))
+expect(events.count == 2 && events.allSatisfy { NSEvent(cgEvent: $0)?.pointingDeviceType == .eraser }, "application switch reannounces the current eraser tool")
+send(packet(flags: 0))
+expect(events.count == 2 && events.allSatisfy { NSEvent(cgEvent: $0)?.pointingDeviceType == .eraser && NSEvent(cgEvent: $0)?.isEnteringProximity == false }, "zeroed out-of-range report exits as eraser, not pen")
+
+send(packet(flags: 0xe9, pressure: 600))
+events.removeAll()
+output.release(engine.releaseAll())
+expect(events[0].type == .leftMouseUp && events[0].getDoubleValueField(.tabletEventPointPressure) == 0, "stopping an eraser stroke releases pressure")
+expect(events.suffix(2).allSatisfy { NSEvent(cgEvent: $0)?.pointingDeviceType == .eraser && NSEvent(cgEvent: $0)?.isEnteringProximity == false }, "stopping preserves eraser identity through exit")
+send(packet())
+expect(events.prefix(2).allSatisfy { NSEvent(cgEvent: $0)?.pointingDeviceType == .pen }, "next pen entry resets eraser mode")
 
 print("\(checks - failures)/\(checks) native output checks passed")
 exit(failures == 0 ? 0 : 1)

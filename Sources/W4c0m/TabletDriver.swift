@@ -268,7 +268,7 @@ final class TabletDriver {
         lastPacketTime = ProcessInfo.processInfo.systemUptime
         lastReport = report
         if !raw {
-            output.post(engine.process(report, time: lastPacketTime), report: report)
+            output.process(report, engine: engine, time: lastPacketTime)
         }
         if penReportCount == 1 { updateStatus(raw ? "Receiving pen data" : "Active") }
     }

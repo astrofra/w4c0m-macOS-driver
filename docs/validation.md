@@ -143,6 +143,31 @@ configuré sur **Pen Pressure** : **« Oui, l’épaisseur varie »**, puis
 cette configuration. La variation d’opacité, les autres logiciels de dessin
 et les autres versions de Photoshop n’ont pas été testés séparément.
 
+## Gomme au dos du stylet (0.4.0)
+
+Le bit `0x08` du rapport USB sélectionne maintenant le type natif gomme
+(`NX_TABLET_POINTER_ERASER`, valeur 3), au lieu du type stylet (valeur 1).
+Le changement passe par une sortie de proximité de l’ancien outil, puis une
+entrée du nouveau. Tout trait précédent est terminé à pression nulle et la
+machine de clic est réinitialisée, y compris si aucun paquet de sortie de portée
+n’a été reçu entre les deux extrémités. L’identité de la gomme est conservée
+jusqu’à sa sortie, même si le dernier paquet USB est entièrement nul.
+
+- **55/55 tests du cœur** et **84/84 tests natifs Quartz/AppKit** passent.
+- Cas ajoutés : détection de la gomme au survol et au contact, pression de la
+  gomme, variations sans déplacement, inversion directe pendant un trait,
+  retour à la pointe, réannonce à une autre application, sortie et arrêt du pilote.
+- Application 0.4.0 signée, installée et relancée. Les autorisations d’émission
+  et de lecture HID restent valides ; la tablette est active.
+
+Un observateur indépendant du flux Quartz a reçu une annonce de type gomme
+émise par le pilote pendant l’essai matériel. L’utilisateur a ensuite confirmé
+dans Photoshop : **« Oui, gomme et retour au pinceau fonctionnent »**.
+L’effacement avec le dos du stylet et le retour au dessin avec la pointe sont
+donc validés dans Photoshop 2022. La variation de pression de la gomme est
+couverte par les tests natifs, sans confirmation physique distincte de son effet
+sur la taille ou l’opacité de l’effacement.
+
 ## Essais manuels restant à confirmer
 
 Le comportement de la pointe et des boutons est couvert par les tests de
